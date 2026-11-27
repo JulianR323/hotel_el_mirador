@@ -43,6 +43,10 @@ class HabitacionBase(BaseModel):
         ge=1,
         description="Cantidad de noches de estadía"
     )
+    imagen_url: str = Field(
+        default="",
+        description="URL de la imagen de la habitación"
+    )
     check_in_listo: bool = Field(
         default=False,
         description="Indica si el huésped ya realizó el check-in"
@@ -50,13 +54,18 @@ class HabitacionBase(BaseModel):
 
 
 class HabitacionCreate(HabitacionBase):
-    pass
+    imagen_url: str = Field(
+        ...,
+        min_length=5,
+        description="URL obligatoria de la imagen de la habitación"
+    )
 
 
 class HabitacionUpdate(BaseModel):
     huesped: Optional[str] = Field(None, min_length=3, max_length=150)
     numero_habitacion: Optional[str] = Field(None, min_length=1, max_length=20)
     noches: Optional[int] = Field(None, ge=1)
+    imagen_url: Optional[str] = None
     check_in_listo: Optional[bool] = None
 
 
