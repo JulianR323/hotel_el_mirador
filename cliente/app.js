@@ -1,4 +1,4 @@
-const API_URL = "http://127.0.0.1:8000/reservas";
+const API_URL = "https://hotel-el-mirador.onrender.com/reservas";
 
 let todasLasReservas = [];
 let filtroActual = "recepcion";
