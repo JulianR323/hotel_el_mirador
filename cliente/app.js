@@ -9,6 +9,9 @@ const formReserva = document.getElementById("form-reserva");
 const inputHuesped = document.getElementById("huesped");
 const inputHabitacion = document.getElementById("numero_habitacion");
 const inputNoches = document.getElementById("noches");
+const inputImagenUrl = document.getElementById("imagen-url");
+const previewContainer = document.getElementById("preview-container");
+const imagenPreview = document.getElementById("imagen-preview");
 const inputCheckIn = document.getElementById("check_in_listo");
 const btnCancelar = document.getElementById("btn-cancelar");
 const contenedorReservas = document.getElementById("contenedor-reservas");
@@ -22,6 +25,26 @@ document.addEventListener("DOMContentLoaded", obtenerReservas);
 formReserva.addEventListener("submit", crearReserva);
 btnCancelar.addEventListener("click", () => cambiarVista("recepcion"));
 
+// Vista previa en tiempo real al escribir o pegar la URL de la imagen
+inputImagenUrl.addEventListener("input", () => {
+    const url = inputImagenUrl.value.trim();
+    if (!url) {
+        previewContainer.classList.add("hidden");
+        imagenPreview.src = "";
+        return;
+    }
+    imagenPreview.src = url;
+});
+
+imagenPreview.addEventListener("load", () => {
+    previewContainer.classList.remove("hidden");
+});
+
+imagenPreview.addEventListener("error", () => {
+    previewContainer.classList.add("hidden");
+});
+
+// Navegación y filtros en tiempo real en el Navbar
 navLinks.forEach(link => {
     link.addEventListener("click", (e) => {
         e.preventDefault();
@@ -37,6 +60,8 @@ function cambiarVista(vista) {
     if (vista === "nueva") {
         formReserva.reset();
         inputNoches.value = 1;
+        previewContainer.classList.add("hidden");
+        imagenPreview.src = "";
         seccionLista.classList.add("hidden");
         seccionFormulario.classList.remove("hidden");
         inputHuesped.focus();
@@ -74,6 +99,7 @@ async function crearReserva(e) {
         huesped: inputHuesped.value.trim(),
         numero_habitacion: inputHabitacion.value.trim(),
         noches: parseInt(inputNoches.value, 10),
+        imagen_url: inputImagenUrl.value.trim(),
         check_in_listo: inputCheckIn.checked
     };
 
@@ -138,7 +164,7 @@ function renderizarReservas() {
     let reservasFiltradas = todasLasReservas;
 
     if (filtroActual === "recepcion") {
-        tituloLista.textContent = "Recepción";
+        tituloLista.textContent = "Recepción (Todas las reservas)";
     } else if (filtroActual === "pendientes") {
         tituloLista.textContent = "Pendientes Check-in";
         reservasFiltradas = todasLasReservas.filter(r => !r.check_in_listo);
@@ -161,16 +187,24 @@ function renderizarReservas() {
         div.className = `reserva-item ${reserva.check_in_listo ? "hospedado" : ""}`;
 
         div.innerHTML = `
-            <div class="reserva-info">
-                <h3>Habitación ${escapeHTML(reserva.numero_habitacion)} - ${escapeHTML(reserva.huesped)}</h3>
-                <p>Estadía: ${reserva.noches} ${reserva.noches === 1 ? "noche" : "noches"}</p>
-                <span class="estado">${reserva.check_in_listo ? "Hospedado" : "Pendiente Check-in"}</span>
-            </div>
-            <div class="reserva-acciones">
-                <button class="btn ${reserva.check_in_listo ? "btn-warning" : "btn-success"}" onclick="cambiarEstadoCheckIn('${id}', ${reserva.check_in_listo})">
-                    ${reserva.check_in_listo ? "Pendiente" : "Check-in"}
-                </button>
-                <button class="btn btn-danger" onclick="eliminarReserva('${id}')">Eliminar</button>
+            <img
+                src="${escapeHTML(reserva.imagen_url || "")}"
+                alt="${escapeHTML(reserva.huesped)}"
+                class="reserva-img"
+                onerror="this.onerror=null; this.src='https://via.placeholder.com/300x180?text=Sin+Imagen';"
+            >
+            <div class="reserva-body">
+                <div class="reserva-info">
+                    <h3>Habitación ${escapeHTML(reserva.numero_habitacion)} - ${escapeHTML(reserva.huesped)}</h3>
+                    <p>Estadía: ${reserva.noches} ${reserva.noches === 1 ? "noche" : "noches"}</p>
+                    <span class="estado">${reserva.check_in_listo ? "Hospedado" : "Pendiente Check-in"}</span>
+                </div>
+                <div class="reserva-acciones">
+                    <button class="btn ${reserva.check_in_listo ? "btn-warning" : "btn-success"}" onclick="cambiarEstadoCheckIn('${id}', ${reserva.check_in_listo})">
+                        ${reserva.check_in_listo ? "Pendiente" : "Check-in"}
+                    </button>
+                    <button class="btn btn-danger" onclick="eliminarReserva('${id}')">Eliminar</button>
+                </div>
             </div>
         `;
 
@@ -199,4 +233,4 @@ function escapeHTML(str) {
         "'": "&#39;",
         '"': "&quot;"
     }[tag] || tag));
-}   
+}
