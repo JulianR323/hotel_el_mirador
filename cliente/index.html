@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hotel Boutique "El Mirador"</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <span class="brand">Hotel Boutique "El Mirador"</span>
+        <div class="nav-links">
+            <a href="#" class="nav-link active" data-vista="recepcion">Recepción</a>
+            <a href="#" class="nav-link" data-vista="pendientes">Pendientes Check-in</a>
+            <a href="#" class="nav-link" data-vista="hospedados">Hospedados</a>
+            <a href="#" class="nav-link" data-vista="nueva">Nueva Reserva</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <header class="header">
+            <h1>Gestión de Reservas</h1>
+            <p>Julian Riaño - Daniel Ovalle</p>
+        </header>
+
+        <section id="seccion-formulario" class="card hidden">
+            <h2>Nueva Reserva</h2>
+            <form id="form-reserva">
+                <div class="form-group">
+                    <label for="huesped">Huésped</label>
+                    <input type="text" id="huesped" placeholder="Nombre completo" required minlength="3" maxlength="150">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="numero_habitacion">Habitación</label>
+                        <input type="text" id="numero_habitacion" placeholder="Ej. 204" required maxlength="20">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="noches">Noches</label>
+                        <input type="number" id="noches" value="1" min="1" required>
+                    </div>
+                </div>
+
+                <label class="checkbox-row">
+                    <input type="checkbox" id="check_in_listo">
+                    <span>Check-in listo</span>
+                </label>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Guardar Reserva</button>
+                    <button type="button" id="btn-cancelar" class="btn btn-secondary">Cancelar</button>
+                </div>
+            </form>
+        </section>
+
+        <section id="seccion-lista" class="card">
+            <div class="list-header">
+                <h2 id="titulo-lista">Recepción</h2>
+                <span id="contador-reservas" class="badge">0 reservas</span>
+            </div>
+
+            <div id="loading-spinner" class="mensaje-estado hidden">Cargando reservas...</div>
+            <div id="error-message" class="mensaje-estado error hidden">No se pudo conectar con el servidor.</div>
+
+            <div id="contenedor-reservas" class="lista-reservas"></div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
