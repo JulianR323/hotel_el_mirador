@@ -270,7 +270,9 @@ async function cargarServiciosAliados() {
 
         estadoAliados.style.display = "none";
 
-        datosExternos.forEach((item) => {
+        const muestraAliados = datosExternos.slice(0, 4);
+
+        muestraAliados.forEach((item) => {
             const titulo = item.destino || "Paquete Turístico";
             const duracion = item.duracion_dias ? `${item.duracion_dias} días` : "Disponible en red";
             const valor = item.precio_persona || "";
