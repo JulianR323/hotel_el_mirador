@@ -22,6 +22,7 @@
                 <a href="#" class="nav-link" data-vista="pendientes">Pendientes Check-in</a>
                 <a href="#" class="nav-link" data-vista="hospedados">Hospedados</a>
                 <a href="#" class="nav-link nav-link-cta" data-vista="nueva">+ Nueva Reserva</a>
+                <a href="#seccion-aliados" class="nav-link nav-link-externo">Servicios Aliados</a>
             </div>
         </div>
     </nav>
@@ -83,6 +84,25 @@
 
             <div id="contenedor-reservas" class="lista-reservas"></div>
         </section>
+        <!-- SECCIÓN DE INTEROPERABILIDAD: CONSUMO DE API EXTERNA -->
+<section id="seccion-aliados" class="seccion-externa">
+    <div class="encabezado-aliados">
+        <div>
+            <span class="badge-externo">API Externa Conectada</span>
+            <h2>Paquetes Turísticos Recomendados (Ruta Azul)</h2>
+            <p>Información sincronizada en tiempo real desde el servidor público de nuestro aliado comercial.</p>
+        </div>
+        <button id="btn-recargar-aliados" class="btn btn-secondary" type="button">
+            Actualizar Aliados
+        </button>
+    </div>
+
+    <div id="estado-aliados" class="mensaje-estado">
+        Conectando con el servidor externo del aliado...
+    </div>
+
+    <div id="contenedor-aliados" class="grid-tarjetas"></div>
+</section>
     </main>
 
     <script src="app.js"></script>

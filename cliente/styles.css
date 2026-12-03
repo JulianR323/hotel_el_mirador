@@ -417,6 +417,78 @@ input[type="url"]:focus {
 .reserva-acciones .btn {
     flex: 1;
 }
+/* Estilos para la sección de Interoperabilidad (API Aliada) */
+.seccion-externa {
+    margin-top: 2rem;
+    padding: 2rem;
+    background-color: #f8fafc;
+    border-top: 3px dashed #0284c7;
+    border-radius: 14px;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
+
+.encabezado-aliados {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.badge-externo {
+    display: inline-block;
+    background-color: #e0f2fe;
+    color: #0369a1;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.4rem;
+}
+
+.grid-tarjetas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 18px;
+}
+
+.tarjeta-aliada {
+    border: 1px solid #bae6fd;
+    background: #ffffff;
+    border-radius: 11px;
+    overflow: hidden;
+    position: relative;
+    padding: 0;
+    margin-bottom: 0;
+}
+
+.tarjeta-aliada .card-img {
+    width: 100%;
+    height: 170px;
+    object-fit: cover;
+    display: block;
+}
+
+.tarjeta-aliada .card-body {
+    padding: 15px 16px;
+}
+
+.etiqueta-origen {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background-color: #0284c7;
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.2rem 0.6rem;
+    border-radius: 6px;
+}
 
 @media (max-width: 600px) {
     .form-row {
