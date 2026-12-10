@@ -1,4 +1,5 @@
 const API_URL = "https://hotel-el-mirador.onrender.com/reservas";
+const CONSUMOS_URL = API_URL.replace(/\/reservas$/, "/consumos-habitacion");
 
 let todasLasReservas = [];
 let filtroActual = "recepcion";
@@ -24,6 +25,7 @@ const navLinks = document.querySelectorAll(".nav-link");
 document.addEventListener("DOMContentLoaded", obtenerReservas);
 formReserva.addEventListener("submit", crearReserva);
 btnCancelar.addEventListener("click", () => cambiarVista("recepcion"));
+contenedorReservas.addEventListener("submit", crearConsumo);
 
 // Vista previa en tiempo real al escribir o pegar la URL de la imagen
 inputImagenUrl.addEventListener("input", () => {
@@ -206,10 +208,99 @@ function renderizarReservas() {
                     <button class="btn btn-danger" onclick="eliminarReserva('${id}')">Eliminar</button>
                 </div>
             </div>
+            <details class="consumos-panel">
+                <summary>Consumos de habitación</summary>
+                <form class="consumo-form" data-reserva-id="${escapeHTML(id)}">
+                    <label>
+                        Servicio
+                        <input name="servicio" type="text" required minlength="2" maxlength="100" placeholder="Ej. Minibar">
+                    </label>
+                    <label>
+                        Valor
+                        <input name="valor" type="number" required min="0" step="any" placeholder="Ej. 25000">
+                    </label>
+                    <button class="btn btn-primary" type="submit">Registrar consumo</button>
+                    <p class="consumo-mensaje" role="status"></p>
+                </form>
+                <ul class="consumos-lista"></ul>
+            </details>
         `;
 
         contenedorReservas.appendChild(div);
+        const panelConsumos = div.querySelector(".consumos-panel");
+        panelConsumos.addEventListener("toggle", () => {
+            if (panelConsumos.open) {
+                cargarConsumos(id, panelConsumos.querySelector(".consumos-lista"));
+            }
+        });
     });
+}
+
+async function crearConsumo(e) {
+    if (!e.target.matches(".consumo-form")) return;
+    e.preventDefault();
+
+    const form = e.target;
+    const mensaje = form.querySelector(".consumo-mensaje");
+    mensaje.textContent = "";
+    const valor = Number(form.elements.valor.value);
+    if (!Number.isFinite(valor) || valor <= 0) {
+        mensaje.textContent = "El valor debe ser mayor que 0.";
+        return;
+    }
+
+    try {
+        const respuesta = await fetch(CONSUMOS_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                reserva_id: form.dataset.reservaId,
+                servicio: form.elements.servicio.value.trim(),
+                valor
+            })
+        });
+
+        const data = await respuesta.json();
+        if (!respuesta.ok) {
+            const detalle = Array.isArray(data.detail)
+                ? data.detail.map(error => error.msg).join(", ")
+                : data.detail;
+            throw new Error(detalle || "No se pudo registrar el consumo.");
+        }
+
+        form.reset();
+        mensaje.textContent = "Consumo registrado.";
+        const lista = form.closest(".consumos-panel").querySelector(".consumos-lista");
+        await cargarConsumos(form.dataset.reservaId, lista);
+    } catch (error) {
+        mensaje.textContent = error.message;
+    }
+}
+
+async function cargarConsumos(reservaId, lista) {
+    try {
+        const respuesta = await fetch(`${API_URL}/${reservaId}/consumos`);
+        if (!respuesta.ok) {
+            throw new Error("No se pudieron cargar los consumos.");
+        }
+
+        const consumos = await respuesta.json();
+        lista.innerHTML = "";
+        if (consumos.length === 0) {
+            const vacio = document.createElement("li");
+            vacio.textContent = "Todavía no hay consumos registrados.";
+            lista.appendChild(vacio);
+            return;
+        }
+
+        consumos.forEach(consumo => {
+            const item = document.createElement("li");
+            item.textContent = `${consumo.servicio}: ${Number(consumo.valor).toLocaleString("es-CO")}`;
+            lista.appendChild(item);
+        });
+    } catch (error) {
+        lista.textContent = error.message;
+    }
 }
 
 function mostrarCargando(mostrar) {

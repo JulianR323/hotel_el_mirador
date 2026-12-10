@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, HttpUrl, field_validator
 from typing import Optional, Annotated
 from datetime import datetime
 from bson import ObjectId
@@ -16,9 +16,11 @@ class _ObjectIdPydanticAnnotation:
             raise ValueError("ID Inválido de MongoDB (ObjectId)")
 
         return core_schema.json_or_python_schema(
-            json_schema=core_schema.str_schema(),
+            json_schema=core_schema.no_info_after_validator_function(
+                validate, core_schema.str_schema(pattern=r"^[0-9a-fA-F]{24}$")
+            ),
             python_schema=core_schema.no_info_plain_validator_function(validate),
-            serialization=core_schema.to_string_ser_schema()
+            serialization=core_schema.to_string_ser_schema(),
         )
 
 
@@ -27,44 +29,76 @@ PyObjectId = Annotated[str, _ObjectIdPydanticAnnotation]
 
 class HabitacionBase(BaseModel):
     huesped: str = Field(
-        ...,
-        min_length=3,
-        max_length=150,
-        description="Nombre completo del huésped"
+        ..., min_length=2, max_length=150, description="Nombre completo del huésped"
     )
     numero_habitacion: str = Field(
-        ...,
-        min_length=1,
-        max_length=20,
-        description="Número o código de la habitación"
+        ..., min_length=2, max_length=20, description="Número o código de la habitación"
     )
-    noches: int = Field(
-        ...,
-        ge=1,
-        description="Cantidad de noches de estadía"
+    noches: int = Field(..., ge=1, description="Cantidad de noches de estadía")
+    imagen_url: Optional[HttpUrl] = Field(
+        default=None, description="URL HTTPS pública de la imagen de la reserva"
     )
     check_in_listo: bool = Field(
-        default=False,
-        description="Indica si el huésped ya realizó el check-in"
+        default=False, description="Indica si el huésped ya realizó el check-in"
     )
+
+    @field_validator("imagen_url")
+    @classmethod
+    def validar_url_imagen_https(cls, value: Optional[HttpUrl]) -> Optional[HttpUrl]:
+        if value is not None and value.scheme != "https":
+            raise ValueError("La URL de la imagen debe usar HTTPS")
+        return value
 
 
 class HabitacionCreate(HabitacionBase):
-    pass
+    imagen_url: Optional[HttpUrl] = Field(
+        ..., description="URL HTTPS pública de la imagen de la reserva"
+    )
+
+    @field_validator("imagen_url")
+    @classmethod
+    def requerir_url_imagen(cls, value: Optional[HttpUrl]) -> HttpUrl:
+        if value is None:
+            raise ValueError("La URL de la imagen es obligatoria")
+        return value
 
 
 class HabitacionUpdate(BaseModel):
-    huesped: Optional[str] = Field(None, min_length=3, max_length=150)
-    numero_habitacion: Optional[str] = Field(None, min_length=1, max_length=20)
+    huesped: Optional[str] = Field(None, min_length=2, max_length=150)
+    numero_habitacion: Optional[str] = Field(None, min_length=2, max_length=20)
     noches: Optional[int] = Field(None, ge=1)
+    imagen_url: Optional[HttpUrl] = None
     check_in_listo: Optional[bool] = None
+
+    @field_validator("imagen_url")
+    @classmethod
+    def validar_url_imagen_https(cls, value: Optional[HttpUrl]) -> Optional[HttpUrl]:
+        if value is not None and value.scheme != "https":
+            raise ValueError("La URL de la imagen debe usar HTTPS")
+        return value
+
+
+class ConsumoHabitacionCreate(BaseModel):
+    reserva_id: PyObjectId = Field(
+        ..., description="ObjectId de la reserva a la que pertenece el consumo"
+    )
+    servicio: str = Field(..., min_length=2, max_length=100)
+    valor: float = Field(..., gt=0, description="Valor positivo del consumo")
+
+
+class ConsumoHabitacion(ConsumoHabitacionCreate):
+    id: PyObjectId = Field(alias="_id")
+    fecha_creacion: datetime = Field(default_factory=datetime.now)
+
+    model_config = ConfigDict(populate_by_name=True, arbitrary_types_allowed=True)
 
 
 class Habitacion(HabitacionBase):
-    id: PyObjectId = Field(alias="_id", description="Identificador único ObjectId de MongoDB")
-    fecha_creacion: datetime = Field(default_factory=datetime.now, description="Fecha de registro")
-
-    model_config = ConfigDict(
-        populate_by_name=True,
-        arbitrary_types_allowed=True
+    id: PyObjectId = Field(
+        alias="_id", description="Identificador único ObjectId de MongoDB"
     )
+    fecha_creacion: datetime = Field(
+        default_factory=datetime.now, description="Fecha de registro"
+    )
+
+    model_config = ConfigDict(populate_by_name=True, arbitrary_types_allowed=True)

@@ -418,9 +418,61 @@ input[type="url"]:focus {
     flex: 1;
 }
 
+.consumos-panel {
+    padding: 0 16px 16px;
+}
+
+.consumos-panel summary {
+    color: var(--primary);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.consumo-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 12px 0;
+}
+
+.consumo-form label {
+    display: grid;
+    gap: 4px;
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.consumo-form input {
+    min-width: 0;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+}
+
+.consumo-form button,
+.consumo-mensaje {
+    grid-column: 1 / -1;
+}
+
+.consumo-mensaje {
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.consumos-lista {
+    padding-left: 20px;
+    color: var(--muted);
+    font-size: 0.88rem;
+}
+
 @media (max-width: 600px) {
     .form-row {
         flex-direction: column;
         gap: 0;
+    }
+
+    .consumo-form {
+        grid-template-columns: 1fr;
     }
 }

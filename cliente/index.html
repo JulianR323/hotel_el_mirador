@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hotel Boutique "El Mirador"</title>
     <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
     <nav class="navbar">
         <div class="navbar-inner">
@@ -37,7 +39,8 @@
             <form id="form-reserva">
                 <div class="form-group">
                     <label for="huesped">Huésped</label>
-                    <input type="text" id="huesped" placeholder="Nombre completo" required minlength="3" maxlength="150">
+                    <input type="text" id="huesped" placeholder="Nombre completo" required minlength="3"
+                        maxlength="150">
                 </div>
 
                 <div class="form-row">
@@ -54,7 +57,8 @@
 
                 <div class="form-group">
                     <label for="imagen-url">URL de la imagen</label>
-                    <input type="url" id="imagen-url" placeholder="https://ejemplo.com/imagen.jpg" required>
+                    <input type="url" id="imagen-url" placeholder="https://ejemplo.com/imagen.jpg" pattern="https://.+"
+                        required>
                     <div id="preview-container" class="preview-container hidden">
                         <img id="imagen-preview" src="" alt="Vista previa de la imagen">
                     </div>
@@ -87,4 +91,5 @@
 
     <script src="app.js"></script>
 </body>
+
 </html>
