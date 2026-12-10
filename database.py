@@ -7,7 +7,6 @@ MONGODB_URL = cast(
     str,
     config(
         "MONGODB_URL",
-        default="mongodb://localhost:27017",
         cast=str,
     ),
 )
