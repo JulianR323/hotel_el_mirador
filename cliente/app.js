@@ -1,5 +1,9 @@
 const API_URL = "https://hotel-el-mirador.onrender.com/reservas";
+
 const CONSUMOS_URL = API_URL.replace(/\/reservas$/, "/consumos-habitacion");
+
+const API_ALIADO_URL = "https://proyecto-nube-grupo-9.onrender.com/paquetes";
+
 
 let todasLasReservas = [];
 let filtroActual = "recepcion";
@@ -22,7 +26,15 @@ const contadorReservas = document.getElementById("contador-reservas");
 const tituloLista = document.getElementById("titulo-lista");
 const navLinks = document.querySelectorAll(".nav-link");
 
-document.addEventListener("DOMContentLoaded", obtenerReservas);
+document.addEventListener("DOMContentLoaded", () => {
+    obtenerReservas();
+    cargarServiciosAliados();
+
+    const btnRecargarAliados = document.getElementById("btn-recargar-aliados");
+    if (btnRecargarAliados) {
+        btnRecargarAliados.addEventListener("click", cargarServiciosAliados);
+    }
+});
 formReserva.addEventListener("submit", crearReserva);
 btnCancelar.addEventListener("click", () => cambiarVista("recepcion"));
 contenedorReservas.addEventListener("submit", crearConsumo);
@@ -49,6 +61,7 @@ imagenPreview.addEventListener("error", () => {
 // Navegación y filtros en tiempo real en el Navbar
 navLinks.forEach(link => {
     link.addEventListener("click", (e) => {
+        if (!link.dataset.vista) return;
         e.preventDefault();
         cambiarVista(link.dataset.vista);
     });
@@ -324,4 +337,63 @@ function escapeHTML(str) {
         "'": "&#39;",
         '"': "&quot;"
     }[tag] || tag));
+}
+async function cargarServiciosAliados() {
+    const contenedorAliados = document.getElementById("contenedor-aliados");
+    const estadoAliados = document.getElementById("estado-aliados");
+
+    if (!contenedorAliados || !estadoAliados) return;
+
+    estadoAliados.style.display = "block";
+    estadoAliados.textContent = "Consultando catálogo en vivo del servidor aliado...";
+    contenedorAliados.innerHTML = "";
+
+    try {
+        const respuesta = await fetch(API_ALIADO_URL);
+
+        if (!respuesta.ok) {
+            throw new Error(`El servidor aliado respondió con estado HTTP ${respuesta.status}`);
+        }
+
+        const datosExternos = await respuesta.json();
+
+        if (!Array.isArray(datosExternos) || datosExternos.length === 0) {
+            estadoAliados.textContent = "El servicio aliado está en línea, pero aún no tiene registros publicados.";
+            return;
+        }
+
+        estadoAliados.style.display = "none";
+
+        const muestraAliados = datosExternos.slice(0, 4);
+
+        muestraAliados.forEach((item) => {
+            const titulo = item.destino || "Paquete Turístico";
+            const duracion = item.duracion_dias ? `${item.duracion_dias} días` : "Disponible en red";
+            const valor = item.precio_persona || "";
+            const imagen = item.imagen_url || "https://via.placeholder.com/300x180?text=Servicio+Aliado";
+
+            const tarjeta = document.createElement("article");
+            tarjeta.className = "card tarjeta-aliada";
+            tarjeta.innerHTML = `
+                <span class="etiqueta-origen">Aliado Externo</span>
+                <img src="${escapeHTML(imagen)}" alt="${escapeHTML(titulo)}" class="card-img"
+                     onerror="this.onerror=null; this.src='https://via.placeholder.com/300x180?text=Sin+Imagen';">
+                <div class="card-body">
+                    <h3>${escapeHTML(titulo)}</h3>
+                    <p><strong>Duración:</strong> ${escapeHTML(duracion)}</p>
+                    ${valor ? `<p class="precio"><strong>Precio por persona:</strong> $${escapeHTML(valor)}</p>` : ""}
+                </div>
+            `;
+            contenedorAliados.appendChild(tarjeta);
+        });
+
+    } catch (error) {
+        console.error("Error de interoperabilidad con API aliada:", error);
+        estadoAliados.style.display = "block";
+        estadoAliados.innerHTML = `
+            No fue posible cargar los servicios aliados en este momento
+            (el servidor externo puede estar iniciando).
+            <br><small>Detalle técnico: ${escapeHTML(error.message)}</small>
+        `;
+    }
 }
