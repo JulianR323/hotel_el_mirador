@@ -243,6 +243,17 @@ async def get_habitaciones():
     ]
 
 
+@app.get(
+    "/habitaciones/disponibles",
+    response_model=List[HabitacionCatalogo],
+    tags=["Habitaciones"],
+    summary="Listar únicamente habitaciones disponibles para aliados",
+)
+async def get_habitaciones_disponibles():
+    habitaciones = await get_habitaciones()
+    return [habitacion for habitacion in habitaciones if habitacion["disponible"]]
+
+
 @app.post(
     "/habitaciones",
     response_model=HabitacionCatalogo,
