@@ -11,13 +11,16 @@ let filtroActual = "todas";
 let modoGestion = false;
 let habitacionEditandoId = null;
 let reservaEditandoId = null;
+let habitacionSeleccionadaId = null;
 
 const panelAdmin = document.getElementById("panel-admin");
 const btnModoAdmin = document.getElementById("btn-modo-admin");
 const btnCerrarAdmin = document.getElementById("btn-cerrar-admin");
 const formHabitacion = document.getElementById("form-habitacion");
 const formReserva = document.getElementById("form-reserva");
+const formReservaCliente = document.getElementById("form-reserva-cliente");
 const formConsumo = document.getElementById("form-consumo");
+const dialogReserva = document.getElementById("dialog-reserva");
 const contenedorHabitaciones = document.getElementById("contenedor-habitaciones");
 const contenedorReservasAdmin = document.getElementById("contenedor-reservas-admin");
 const contadorHabitaciones = document.getElementById("contador-habitaciones");
@@ -55,7 +58,14 @@ btnModoAdmin.addEventListener("click", async () => {
 btnCerrarAdmin.addEventListener("click", cerrarModoGestion);
 formHabitacion.addEventListener("submit", guardarHabitacion);
 formReserva.addEventListener("submit", guardarReserva);
+formReservaCliente.addEventListener("submit", crearReservaCliente);
 formConsumo.addEventListener("submit", crearConsumo);
+document.getElementById("btn-cancelar-reserva-cliente").addEventListener("click", () => {
+    dialogReserva.close();
+    formReservaCliente.reset();
+    document.getElementById("mensaje-reserva-cliente").textContent = "";
+    formReservaCliente.querySelector('button[type="submit"]').disabled = false;
+});
 
 document.getElementById("btn-cancelar-habitacion").addEventListener("click", () => {
     limpiarFormularioHabitacion();
@@ -74,9 +84,15 @@ filtros.forEach(boton => {
 
 contenedorHabitaciones.addEventListener("click", event => {
     const boton = event.target.closest("button[data-accion]");
-    if (!boton || !modoGestion) return;
+    if (!boton) return;
 
     const id = boton.dataset.id;
+    if (boton.dataset.accion === "reservar-habitacion") {
+        if (!modoGestion) abrirFormularioReserva(id);
+        return;
+    }
+    if (!modoGestion) return;
+
     if (boton.dataset.accion === "editar-habitacion") {
         editarHabitacion(id);
     } else if (boton.dataset.accion === "eliminar-habitacion") {
@@ -206,11 +222,64 @@ function renderizarHabitaciones() {
                         <button class="btn btn-primary" data-accion="editar-habitacion" data-id="${escapeHTML(habitacion._id || habitacion.id)}">Editar</button>
                         <button class="btn btn-danger" data-accion="eliminar-habitacion" data-id="${escapeHTML(habitacion._id || habitacion.id)}">Eliminar</button>
                     </div>
+                ` : habitacion.disponible ? `
+                    <div class="reserva-acciones">
+                        <button class="btn btn-primary" data-accion="reservar-habitacion" data-id="${escapeHTML(habitacion._id || habitacion.id)}">Reservar</button>
+                    </div>
                 ` : ""}
             </div>
         `;
         contenedorHabitaciones.appendChild(tarjeta);
     });
+}
+
+function abrirFormularioReserva(id) {
+    const habitacion = habitaciones.find(item => (item._id || item.id) === id);
+    if (!habitacion || !habitacion.disponible) return;
+
+    habitacionSeleccionadaId = id;
+    formReservaCliente.reset();
+    formReservaCliente.querySelector('button[type="submit"]').disabled = false;
+    document.getElementById("habitacion-seleccionada").textContent =
+        `Habitación ${habitacion.numero_habitacion} · ${habitacion.tipo}`;
+    document.getElementById("mensaje-reserva-cliente").textContent = "";
+    dialogReserva.showModal();
+}
+
+async function crearReservaCliente(event) {
+    event.preventDefault();
+    const mensaje = document.getElementById("mensaje-reserva-cliente");
+    const habitacion = habitaciones.find(
+        item => (item._id || item.id) === habitacionSeleccionadaId
+    );
+    if (!habitacion || !habitacion.disponible) {
+        mensaje.textContent = "Esta habitación ya no está disponible. Actualiza el catálogo.";
+        return;
+    }
+
+    const datos = {
+        huesped: formReservaCliente.elements.namedItem("huesped").value.trim(),
+        numero_habitacion: habitacion.numero_habitacion,
+        noches: Number(formReservaCliente.elements.namedItem("noches").value),
+        imagen_url: habitacion.imagen_url,
+        check_in_listo: false
+    };
+
+    try {
+        const respuesta = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(datos)
+        });
+        if (!respuesta.ok) throw new Error(await mensajeError(respuesta));
+
+        mensaje.textContent = "Reserva confirmada. Gracias por elegir el Hotel El Mirador.";
+        formReservaCliente.querySelector('button[type="submit"]').disabled = true;
+        await cargarHabitaciones();
+        if (modoGestion) await cargarDatosAdmin();
+    } catch (error) {
+        mensaje.textContent = error.message;
+    }
 }
 
 async function guardarHabitacion(event) {
@@ -283,7 +352,7 @@ function limpiarFormularioHabitacion() {
 
 async function guardarReserva(event) {
     event.preventDefault();
-    if (!modoGestion) return;
+    if (!modoGestion || !reservaEditandoId) return;
 
     const mensaje = formReserva.querySelector(".form-message");
     const datos = {
@@ -293,11 +362,11 @@ async function guardarReserva(event) {
         imagen_url: formReserva.elements.namedItem("imagen_url").value.trim(),
         check_in_listo: formReserva.elements.namedItem("check_in_listo").checked
     };
-    const url = reservaEditandoId ? `${API_URL}/${reservaEditandoId}` : API_URL;
+    const url = `${API_URL}/${reservaEditandoId}`;
 
     try {
         const respuesta = await fetch(url, {
-            method: reservaEditandoId ? "PUT" : "POST",
+            method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(datos)
         });
@@ -326,6 +395,7 @@ function editarReserva(id) {
     formReserva.elements.namedItem("check_in_listo").checked = reserva.check_in_listo;
     document.getElementById("titulo-form-reserva").textContent = "Editar reserva";
     document.getElementById("btn-cancelar-reserva").classList.remove("hidden");
+    formReserva.classList.remove("hidden");
     formReserva.scrollIntoView({ behavior: "smooth" });
 }
 
@@ -333,8 +403,9 @@ function limpiarFormularioReserva() {
     reservaEditandoId = null;
     formReserva.reset();
     formReserva.elements.namedItem("noches").value = 1;
-    document.getElementById("titulo-form-reserva").textContent = "Nueva reserva";
+    document.getElementById("titulo-form-reserva").textContent = "Editar reserva";
     document.getElementById("btn-cancelar-reserva").classList.add("hidden");
+    formReserva.classList.add("hidden");
     llenarSelectHabitaciones();
 }
 
@@ -454,6 +525,8 @@ async function cargarEstadisticas() {
 
 function cerrarModoGestion() {
     modoGestion = false;
+    limpiarFormularioReserva();
+    limpiarFormularioHabitacion();
     panelAdmin.classList.add("hidden");
     btnModoAdmin.textContent = "Modo Gestión / Admin";
     renderizarHabitaciones();

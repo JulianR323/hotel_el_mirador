@@ -45,6 +45,24 @@
             <div id="contenedor-habitaciones" class="lista-reservas"></div>
         </section>
 
+        <dialog id="dialog-reserva" class="dialog-reserva">
+            <form id="form-reserva-cliente">
+                <h2>Reservar habitación</h2>
+                <p id="habitacion-seleccionada" class="habitacion-seleccionada"></p>
+                <label>Nombre del huésped
+                    <input type="text" name="huesped" required minlength="2" maxlength="150" autocomplete="name">
+                </label>
+                <label>Noches
+                    <input type="number" name="noches" value="1" min="1" required>
+                </label>
+                <p id="mensaje-reserva-cliente" class="form-message" role="status"></p>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Confirmar reserva</button>
+                    <button type="button" id="btn-cancelar-reserva-cliente" class="btn btn-secondary">Cancelar</button>
+                </div>
+            </form>
+        </dialog>
+
         <section id="panel-admin" class="admin-panel hidden">
             <div class="admin-panel-header">
                 <h2>Panel de gestión</h2>
@@ -90,8 +108,8 @@
                     <p class="form-message" role="status"></p>
                 </form>
 
-                <form id="form-reserva" class="card">
-                    <h2 id="titulo-form-reserva">Nueva reserva</h2>
+                <form id="form-reserva" class="card hidden">
+                    <h2 id="titulo-form-reserva">Editar reserva</h2>
                     <label>Huésped
                         <input type="text" name="huesped" required minlength="2" maxlength="150">
                     </label>
@@ -111,7 +129,7 @@
                         <span>Check-in listo</span>
                     </label>
                     <div class="form-actions">
-                        <button type="submit" class="btn btn-primary">Guardar reserva</button>
+                        <button type="submit" class="btn btn-primary">Guardar cambios</button>
                         <button type="button" id="btn-cancelar-reserva" class="btn btn-secondary hidden">Cancelar
                             edición</button>
                     </div>
