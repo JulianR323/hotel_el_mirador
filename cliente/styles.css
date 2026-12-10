@@ -124,6 +124,17 @@ body {
     border: 1px solid rgba(207, 163, 73, 0.65);
 }
 
+.nav-link-cta:hover,
+.nav-link-cta.gestion-activa {
+    background-color: #087c8c;
+    border-color: #70d7df;
+    color: #ffffff;
+}
+
+.nav-link-cta.gestion-activa:hover {
+    background-color: #0995a8;
+}
+
 /* Contenedor y Encabezado */
 .container {
     max-width: 980px;
@@ -410,6 +421,20 @@ input[type="url"]:focus {
     color: var(--muted);
 }
 
+.reserva-info .room-price {
+    margin-top: 8px;
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.price-summary {
+    padding: 9px 12px;
+    border-radius: 8px;
+    background-color: var(--accent-soft);
+    color: var(--primary);
+    font-weight: 700;
+}
+
 .estado {
     display: inline-block;
     margin-top: 8px;
@@ -596,7 +621,7 @@ input[type="url"]:focus {
     padding: 10px 12px;
     border: 1px solid var(--border);
     border-radius: 8px;
-    background: #b68729;
+    background: #d6d8a4;
     font: inherit;
 }
 

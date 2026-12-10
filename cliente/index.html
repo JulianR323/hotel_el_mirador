@@ -49,12 +49,14 @@
             <form id="form-reserva-cliente">
                 <h2>Reservar habitación</h2>
                 <p id="habitacion-seleccionada" class="habitacion-seleccionada"></p>
+                <p id="precio-noche-reserva" class="price-summary"></p>
                 <label>Nombre del huésped
                     <input type="text" name="huesped" required minlength="2" maxlength="150" autocomplete="name">
                 </label>
                 <label>Noches
                     <input type="number" name="noches" value="1" min="1" required>
                 </label>
+                <p id="precio-total-reserva" class="price-summary"></p>
                 <p id="mensaje-reserva-cliente" class="form-message" role="status"></p>
                 <div class="form-actions">
                     <button type="submit" class="btn btn-primary">Confirmar reserva</button>
@@ -97,6 +99,9 @@
                     <label>Descripción
                         <textarea name="descripcion" required minlength="2" maxlength="300"></textarea>
                     </label>
+                    <label>Precio por noche (COP)
+                        <input type="number" name="precio_noche" required min="0.01" step="0.01">
+                    </label>
                     <label>URL HTTPS de imagen
                         <input type="url" name="imagen_url" required pattern="https://.+" placeholder="https://...">
                     </label>
@@ -121,6 +126,7 @@
                     <label>Noches
                         <input type="number" name="noches" value="1" min="1" required>
                     </label>
+                    <p id="precio-reserva-admin" class="price-summary"></p>
                     <label>URL HTTPS de imagen
                         <input type="url" name="imagen_url" required pattern="https://.+" placeholder="https://...">
                     </label>
@@ -142,6 +148,9 @@
                         <select name="reserva_id" id="consumo-reserva" required>
                             <option value="">Cargando reservas...</option>
                         </select>
+                    </label>
+                    <label>Habitación
+                        <input type="text" id="consumo-numero-habitacion" readonly>
                     </label>
                     <label>Servicio
                         <input type="text" name="servicio" required minlength="2" maxlength="100"

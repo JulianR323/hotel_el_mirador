@@ -68,6 +68,12 @@ async def create_reserva(reserva_in: HabitacionCreate):
             status_code=status.HTTP_404_NOT_FOUND,
             detail="La habitación no existe en el catálogo.",
         )
+    precio_noche = habitacion.get("precio_noche")
+    if not isinstance(precio_noche, (int, float)) or precio_noche <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="La habitación todavía no tiene una tarifa válida.",
+        )
 
     reserva_existente = await coleccion_reservas.find_one(
         {"numero_habitacion": reserva_in.numero_habitacion}
@@ -80,6 +86,11 @@ async def create_reserva(reserva_in: HabitacionCreate):
 
     nueva_reserva = reserva_in.model_dump(mode="json")
     nueva_reserva["fecha_creacion"] = datetime.now()
+    nueva_reserva["precio_noche"] = float(precio_noche)
+    nueva_reserva["valor_total"] = round(
+        float(precio_noche) * reserva_in.noches, 2
+    )
+    nueva_reserva["check_in_listo"] = False
 
     resultado = await coleccion_reservas.insert_one(nueva_reserva)
     reserva_creada = await coleccion_reservas.find_one({"_id": resultado.inserted_id})
@@ -142,11 +153,16 @@ async def update_reserva(id: str, reserva_update: HabitacionUpdate):
             detail=f"El formato del ID '{id}' no es un ObjectId válido.",
         )
 
-    datos_a_actualizar = reserva_update.model_dump(
-        mode="json", exclude_unset=True
-    )
+    reserva_actual = await coleccion_reservas.find_one({"_id": ObjectId(id)})
+    if reserva_actual is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No es posible actualizar, la reserva con ID '{id}' no existe.",
+        )
 
-    if len(datos_a_actualizar) >= 1:
+    datos_a_actualizar = reserva_update.model_dump(mode="json", exclude_unset=True)
+
+    if datos_a_actualizar:
         if "numero_habitacion" in datos_a_actualizar:
             habitacion = await coleccion_habitaciones.find_one(
                 {"numero_habitacion": datos_a_actualizar["numero_habitacion"]}
@@ -168,6 +184,30 @@ async def update_reserva(id: str, reserva_update: HabitacionUpdate):
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="La habitación ya tiene otra reserva.",
                 )
+
+        if "numero_habitacion" in datos_a_actualizar or "noches" in datos_a_actualizar:
+            numero_habitacion = datos_a_actualizar.get(
+                "numero_habitacion", reserva_actual["numero_habitacion"]
+            )
+            habitacion = await coleccion_habitaciones.find_one(
+                {"numero_habitacion": numero_habitacion}
+            )
+            if habitacion is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="La habitación no existe en el catálogo.",
+                )
+
+            precio_noche = habitacion.get("precio_noche")
+            if not isinstance(precio_noche, (int, float)) or precio_noche <= 0:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="La habitación no tiene una tarifa válida.",
+                )
+
+            noches = datos_a_actualizar.get("noches", reserva_actual["noches"])
+            datos_a_actualizar["precio_noche"] = float(precio_noche)
+            datos_a_actualizar["valor_total"] = round(float(precio_noche) * noches, 2)
 
         resultado_actualizacion = await coleccion_reservas.update_one(
             {"_id": ObjectId(id)}, {"$set": datos_a_actualizar}
@@ -430,6 +470,7 @@ async def create_consumo(consumo_in: ConsumoHabitacionCreate):
 
     nuevo_consumo = consumo_in.model_dump(mode="json")
     nuevo_consumo["reserva_id"] = reserva_id
+    nuevo_consumo["numero_habitacion"] = reserva["numero_habitacion"]
     nuevo_consumo["fecha_creacion"] = datetime.now()
     resultado = await coleccion_consumos_habitacion.insert_one(nuevo_consumo)
     consumo_creado = await coleccion_consumos_habitacion.find_one(

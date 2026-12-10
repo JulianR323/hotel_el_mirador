@@ -35,6 +35,8 @@ class HabitacionBase(BaseModel):
         ..., min_length=2, max_length=20, description="Número o código de la habitación"
     )
     noches: int = Field(..., ge=1, description="Cantidad de noches de estadía")
+    precio_noche: Optional[float] = Field(default=None, gt=0)
+    valor_total: Optional[float] = Field(default=None, gt=0)
     imagen_url: Optional[HttpUrl] = Field(
         default=None, description="URL HTTPS pública de la imagen de la reserva"
     )
@@ -90,6 +92,7 @@ class ConsumoHabitacionCreate(BaseModel):
 
 class ConsumoHabitacion(ConsumoHabitacionCreate):
     id: PyObjectId = Field(alias="_id")
+    numero_habitacion: Optional[str] = Field(default=None, min_length=2, max_length=20)
     fecha_creacion: datetime = Field(default_factory=datetime.now)
 
     model_config = ConfigDict(populate_by_name=True, arbitrary_types_allowed=True)
@@ -110,6 +113,7 @@ class HabitacionCatalogoBase(BaseModel):
     numero_habitacion: str = Field(..., min_length=2, max_length=20)
     tipo: str = Field(..., min_length=2, max_length=80)
     descripcion: str = Field(..., min_length=2, max_length=300)
+    precio_noche: Optional[float] = Field(default=None, gt=0)
     imagen_url: HttpUrl = Field(..., description="URL HTTPS pública de la habitación")
 
     @field_validator("imagen_url")
@@ -121,14 +125,29 @@ class HabitacionCatalogoBase(BaseModel):
 
 
 class HabitacionCatalogoCreate(HabitacionCatalogoBase):
-    pass
+    precio_noche: Optional[float] = Field(..., gt=0)
+
+    @field_validator("precio_noche")
+    @classmethod
+    def requerir_precio_positivo(cls, value: Optional[float]) -> float:
+        if value is None:
+            raise ValueError("El precio por noche es obligatorio")
+        return value
 
 
 class HabitacionCatalogoUpdate(BaseModel):
     numero_habitacion: Optional[str] = Field(None, min_length=2, max_length=20)
     tipo: Optional[str] = Field(None, min_length=2, max_length=80)
     descripcion: Optional[str] = Field(None, min_length=2, max_length=300)
+    precio_noche: Optional[float] = Field(None, gt=0)
     imagen_url: Optional[HttpUrl] = None
+
+    @field_validator("precio_noche")
+    @classmethod
+    def validar_precio_positivo(cls, value: Optional[float]) -> float:
+        if value is None:
+            raise ValueError("El precio por noche debe ser mayor que cero")
+        return value
 
     @field_validator("imagen_url")
     @classmethod
