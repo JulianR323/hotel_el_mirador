@@ -73,7 +73,9 @@ class HabitacionUpdate(BaseModel):
     @field_validator("imagen_url")
     @classmethod
     def validar_url_imagen_https(cls, value: Optional[HttpUrl]) -> Optional[HttpUrl]:
-        if value is not None and value.scheme != "https":
+        if value is None:
+            raise ValueError("La URL de la imagen no puede estar vacía")
+        if value.scheme != "https":
             raise ValueError("La URL de la imagen debe usar HTTPS")
         return value
 
@@ -100,5 +102,46 @@ class Habitacion(HabitacionBase):
     fecha_creacion: datetime = Field(
         default_factory=datetime.now, description="Fecha de registro"
     )
+
+    model_config = ConfigDict(populate_by_name=True, arbitrary_types_allowed=True)
+
+
+class HabitacionCatalogoBase(BaseModel):
+    numero_habitacion: str = Field(..., min_length=2, max_length=20)
+    tipo: str = Field(..., min_length=2, max_length=80)
+    descripcion: str = Field(..., min_length=2, max_length=300)
+    imagen_url: HttpUrl = Field(..., description="URL HTTPS pública de la habitación")
+
+    @field_validator("imagen_url")
+    @classmethod
+    def validar_url_https(cls, value: HttpUrl) -> HttpUrl:
+        if value.scheme != "https":
+            raise ValueError("La URL de la imagen debe usar HTTPS")
+        return value
+
+
+class HabitacionCatalogoCreate(HabitacionCatalogoBase):
+    pass
+
+
+class HabitacionCatalogoUpdate(BaseModel):
+    numero_habitacion: Optional[str] = Field(None, min_length=2, max_length=20)
+    tipo: Optional[str] = Field(None, min_length=2, max_length=80)
+    descripcion: Optional[str] = Field(None, min_length=2, max_length=300)
+    imagen_url: Optional[HttpUrl] = None
+
+    @field_validator("imagen_url")
+    @classmethod
+    def validar_url_https(cls, value: Optional[HttpUrl]) -> Optional[HttpUrl]:
+        if value is None:
+            raise ValueError("La URL de la imagen no puede estar vacía")
+        if value.scheme != "https":
+            raise ValueError("La URL de la imagen debe usar HTTPS")
+        return value
+
+
+class HabitacionCatalogo(HabitacionCatalogoBase):
+    id: PyObjectId = Field(alias="_id")
+    disponible: bool = True
 
     model_config = ConfigDict(populate_by_name=True, arbitrary_types_allowed=True)

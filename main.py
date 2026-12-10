@@ -6,12 +6,16 @@ from datetime import datetime
 from models import (
     ConsumoHabitacion,
     ConsumoHabitacionCreate,
+    HabitacionCatalogo,
+    HabitacionCatalogoCreate,
+    HabitacionCatalogoUpdate,
     Habitacion,
     HabitacionCreate,
     HabitacionUpdate,
 )
 from database import (
     coleccion_consumos_habitacion,
+    coleccion_habitaciones,
     coleccion_reservas,
     verificar_conexion,
 )
@@ -56,6 +60,15 @@ async def create_reserva(reserva_in: HabitacionCreate):
     - Asigna la fecha de creación actual.
     - Evita duplicar reservas en una misma habitación (lanza HTTP 400 Bad Request).
     """
+    habitacion = await coleccion_habitaciones.find_one(
+        {"numero_habitacion": reserva_in.numero_habitacion}
+    )
+    if habitacion is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="La habitación no existe en el catálogo.",
+        )
+
     reserva_existente = await coleccion_reservas.find_one(
         {"numero_habitacion": reserva_in.numero_habitacion}
     )
@@ -129,9 +142,33 @@ async def update_reserva(id: str, reserva_update: HabitacionUpdate):
             detail=f"El formato del ID '{id}' no es un ObjectId válido.",
         )
 
-    datos_a_actualizar = reserva_update.model_dump(exclude_unset=True)
+    datos_a_actualizar = reserva_update.model_dump(
+        mode="json", exclude_unset=True
+    )
 
     if len(datos_a_actualizar) >= 1:
+        if "numero_habitacion" in datos_a_actualizar:
+            habitacion = await coleccion_habitaciones.find_one(
+                {"numero_habitacion": datos_a_actualizar["numero_habitacion"]}
+            )
+            if habitacion is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="La habitación no existe en el catálogo.",
+                )
+
+            reserva_en_uso = await coleccion_reservas.find_one(
+                {
+                    "numero_habitacion": datos_a_actualizar["numero_habitacion"],
+                    "_id": {"$ne": ObjectId(id)},
+                }
+            )
+            if reserva_en_uso:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="La habitación ya tiene otra reserva.",
+                )
+
         resultado_actualizacion = await coleccion_reservas.update_one(
             {"_id": ObjectId(id)}, {"$set": datos_a_actualizar}
         )
@@ -178,6 +215,189 @@ async def delete_reserva(id: str):
         status_code=status.HTTP_404_NOT_FOUND,
         detail=f"No es posible eliminar. La reserva con ID '{id}' no existe en la base de datos.",
     )
+
+
+@app.get(
+    "/habitaciones",
+    response_model=List[HabitacionCatalogo],
+    tags=["Habitaciones"],
+    summary="Listar habitaciones y disponibilidad",
+)
+async def get_habitaciones():
+    """Calcula disponibilidad a partir de las reservas pendientes y hospedadas."""
+    habitaciones = []
+    cursor = coleccion_habitaciones.find()
+    async for documento in cursor:
+        habitaciones.append(documento)
+
+    habitaciones_reservadas = set(
+        await coleccion_reservas.distinct("numero_habitacion")
+    )
+    return [
+        {
+            **habitacion,
+            "disponible": habitacion["numero_habitacion"]
+            not in habitaciones_reservadas,
+        }
+        for habitacion in habitaciones
+    ]
+
+
+@app.post(
+    "/habitaciones",
+    response_model=HabitacionCatalogo,
+    status_code=status.HTTP_201_CREATED,
+    tags=["Habitaciones"],
+    summary="Agregar habitación al catálogo",
+)
+async def create_habitacion(habitacion_in: HabitacionCatalogoCreate):
+    existente = await coleccion_habitaciones.find_one(
+        {"numero_habitacion": habitacion_in.numero_habitacion}
+    )
+    if existente:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ya existe una habitación con ese número.",
+        )
+
+    nueva_habitacion = habitacion_in.model_dump(mode="json")
+    resultado = await coleccion_habitaciones.insert_one(nueva_habitacion)
+    habitacion_creada = await coleccion_habitaciones.find_one(
+        {"_id": resultado.inserted_id}
+    )
+    if habitacion_creada is None:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="La habitación se guardó, pero no se pudo recuperar.",
+        )
+    return {**habitacion_creada, "disponible": True}
+
+
+@app.put(
+    "/habitaciones/{id}",
+    response_model=HabitacionCatalogo,
+    tags=["Habitaciones"],
+    summary="Actualizar habitación del catálogo",
+)
+async def update_habitacion(id: str, habitacion_update: HabitacionCatalogoUpdate):
+    if not ObjectId.is_valid(id):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El ID no es un ObjectId válido.",
+        )
+
+    habitacion_existente = await coleccion_habitaciones.find_one(
+        {"_id": ObjectId(id)}
+    )
+    if habitacion_existente is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="La habitación no existe.",
+        )
+
+    datos = habitacion_update.model_dump(mode="json", exclude_unset=True)
+    if "numero_habitacion" in datos:
+        numero_existente = await coleccion_habitaciones.find_one(
+            {
+                "numero_habitacion": datos["numero_habitacion"],
+                "_id": {"$ne": ObjectId(id)},
+            }
+        )
+        if numero_existente:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Ya existe una habitación con ese número.",
+            )
+
+    if datos:
+        await coleccion_habitaciones.update_one(
+            {"_id": ObjectId(id)}, {"$set": datos}
+        )
+
+    habitacion_actualizada = await coleccion_habitaciones.find_one(
+        {"_id": ObjectId(id)}
+    )
+    if habitacion_actualizada is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="La habitación fue eliminada durante la actualización.",
+        )
+    habitaciones_reservadas = set(
+        await coleccion_reservas.distinct("numero_habitacion")
+    )
+    return {
+        **habitacion_actualizada,
+        "disponible": habitacion_actualizada["numero_habitacion"]
+        not in habitaciones_reservadas,
+    }
+
+
+@app.delete(
+    "/habitaciones/{id}",
+    status_code=status.HTTP_200_OK,
+    tags=["Habitaciones"],
+    summary="Eliminar habitación del catálogo",
+)
+async def delete_habitacion(id: str):
+    if not ObjectId.is_valid(id):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El ID no es un ObjectId válido.",
+        )
+
+    habitacion = await coleccion_habitaciones.find_one({"_id": ObjectId(id)})
+    if habitacion is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="La habitación no existe.",
+        )
+
+    reserva = await coleccion_reservas.find_one(
+        {"numero_habitacion": habitacion["numero_habitacion"]}
+    )
+    if reserva:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="No se puede eliminar una habitación con una reserva asociada.",
+        )
+
+    await coleccion_habitaciones.delete_one({"_id": ObjectId(id)})
+    return {"mensaje": "Habitación eliminada exitosamente."}
+
+
+@app.get(
+    "/estadisticas",
+    tags=["Estadísticas"],
+    summary="Obtener indicadores del hotel",
+)
+async def get_estadisticas():
+    habitaciones = await coleccion_habitaciones.find().to_list(length=None)
+    habitaciones_reservadas = set(
+        await coleccion_reservas.distinct("numero_habitacion")
+    )
+    habitaciones_ocupadas = sum(
+        1
+        for habitacion in habitaciones
+        if habitacion["numero_habitacion"] in habitaciones_reservadas
+    )
+    consumos_total = await coleccion_consumos_habitacion.aggregate(
+        [{"$group": {"_id": None, "valor_total": {"$sum": "$valor"}}}]
+    ).to_list(length=1)
+
+    return {
+        "habitaciones_total": len(habitaciones),
+        "habitaciones_disponibles": len(habitaciones) - habitaciones_ocupadas,
+        "habitaciones_ocupadas": habitaciones_ocupadas,
+        "reservas_total": await coleccion_reservas.count_documents({}),
+        "reservas_pendientes": await coleccion_reservas.count_documents(
+            {"check_in_listo": False}
+        ),
+        "huespedes_hospedados": await coleccion_reservas.count_documents(
+            {"check_in_listo": True}
+        ),
+        "consumos_total": await coleccion_consumos_habitacion.count_documents({}),
+        "valor_consumos": consumos_total[0]["valor_total"] if consumos_total else 0,
+    }
 
 
 @app.post(

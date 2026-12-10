@@ -20,10 +20,10 @@
             </div>
 
             <div class="nav-links">
-                <a href="#" class="nav-link active" data-vista="recepcion">Recepción</a>
-                <a href="#" class="nav-link" data-vista="pendientes">Pendientes Check-in</a>
-                <a href="#" class="nav-link" data-vista="hospedados">Hospedados</a>
-                <a href="#" class="nav-link nav-link-cta" data-vista="nueva">+ Nueva Reserva</a>
+                <button type="button" class="nav-link filter-link active" data-filtro="todas">Todas</button>
+                <button type="button" class="nav-link filter-link" data-filtro="disponibles">Disponibles</button>
+                <button type="button" class="nav-link filter-link" data-filtro="ocupadas">Ocupadas</button>
+                <button type="button" id="btn-modo-admin" class="nav-link nav-link-cta">Modo Gestión / Admin</button>
                 <a href="#seccion-aliados" class="nav-link nav-link-externo">Servicios Aliados</a>
             </div>
         </div>
@@ -35,78 +35,133 @@
             <p>Julian Riaño &bull; Daniel Ovalle</p>
         </header>
 
-        <section id="seccion-formulario" class="card form-card hidden">
-            <h2>Nueva Reserva</h2>
-            <form id="form-reserva">
-                <div class="form-group">
-                    <label for="huesped">Huésped</label>
-                    <input type="text" id="huesped" placeholder="Nombre completo" required minlength="3"
-                        maxlength="150">
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="numero_habitacion">Habitación</label>
-                        <input type="text" id="numero_habitacion" placeholder="Ej. 204" required maxlength="20">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="noches">Noches</label>
-                        <input type="number" id="noches" value="1" min="1" required>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label for="imagen-url">URL de la imagen</label>
-                    <input type="url" id="imagen-url" placeholder="https://ejemplo.com/imagen.jpg" pattern="https://.+"
-                        required>
-                    <div id="preview-container" class="preview-container hidden">
-                        <img id="imagen-preview" src="" alt="Vista previa de la imagen">
-                    </div>
-                </div>
-
-                <label class="checkbox-row">
-                    <input type="checkbox" id="check_in_listo">
-                    <span>Check-in listo</span>
-                </label>
-
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">Guardar Reserva</button>
-                    <button type="button" id="btn-cancelar" class="btn btn-secondary">Cancelar</button>
-                </div>
-            </form>
+        <section id="seccion-catalogo" class="card">
+            <div class="list-header">
+                <h2>Habitaciones</h2>
+                <span id="contador-habitaciones" class="badge">0 habitaciones</span>
+            </div>
+            <div id="loading-spinner" class="mensaje-estado hidden">Cargando habitaciones...</div>
+            <div id="error-message" class="mensaje-estado error hidden">No se pudo conectar con el servidor.</div>
+            <div id="contenedor-habitaciones" class="lista-reservas"></div>
         </section>
 
-        <section id="seccion-lista" class="card">
-            <div class="list-header">
-                <h2 id="titulo-lista">Recepción</h2>
-                <span id="contador-reservas" class="badge">0 reservas</span>
+        <section id="panel-admin" class="admin-panel hidden">
+            <div class="admin-panel-header">
+                <h2>Panel de gestión</h2>
+                <button type="button" id="btn-cerrar-admin" class="btn btn-secondary">Cerrar modo Gestión</button>
             </div>
 
-            <div id="loading-spinner" class="mensaje-estado hidden">Cargando reservas...</div>
-            <div id="error-message" class="mensaje-estado error hidden">No se pudo conectar con el servidor.</div>
+            <section class="card">
+                <h2>Indicadores del hotel</h2>
+                <div id="estado-dashboard" class="mensaje-estado hidden"></div>
+                <div class="dashboard-grid">
+                    <article><span>Habitaciones disponibles</span><strong id="stat-habitaciones-disponibles">0</strong>
+                    </article>
+                    <article><span>Habitaciones ocupadas</span><strong id="stat-habitaciones-ocupadas">0</strong>
+                    </article>
+                    <article><span>Reservas pendientes</span><strong id="stat-reservas-pendientes">0</strong></article>
+                    <article><span>Huéspedes hospedados</span><strong id="stat-huespedes-hospedados">0</strong>
+                    </article>
+                    <article><span>Consumos registrados</span><strong id="stat-consumos">0</strong></article>
+                    <article><span>Valor de consumos</span><strong id="stat-valor-consumos">$0</strong></article>
+                </div>
+            </section>
 
-            <div id="contenedor-reservas" class="lista-reservas"></div>
+            <section class="admin-forms">
+                <form id="form-habitacion" class="card">
+                    <h2 id="titulo-form-habitacion">Agregar habitación al catálogo</h2>
+                    <label>Número de habitación
+                        <input type="text" name="numero_habitacion" required minlength="2" maxlength="20">
+                    </label>
+                    <label>Tipo
+                        <input type="text" name="tipo" required minlength="2" maxlength="80" placeholder="Ej. Suite">
+                    </label>
+                    <label>Descripción
+                        <textarea name="descripcion" required minlength="2" maxlength="300"></textarea>
+                    </label>
+                    <label>URL HTTPS de imagen
+                        <input type="url" name="imagen_url" required pattern="https://.+" placeholder="https://...">
+                    </label>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Guardar habitación</button>
+                        <button type="button" id="btn-cancelar-habitacion" class="btn btn-secondary hidden">Cancelar
+                            edición</button>
+                    </div>
+                    <p class="form-message" role="status"></p>
+                </form>
+
+                <form id="form-reserva" class="card">
+                    <h2 id="titulo-form-reserva">Nueva reserva</h2>
+                    <label>Huésped
+                        <input type="text" name="huesped" required minlength="2" maxlength="150">
+                    </label>
+                    <label>Habitación disponible
+                        <select name="numero_habitacion" id="numero_habitacion" required>
+                            <option value="">Selecciona una habitación disponible</option>
+                        </select>
+                    </label>
+                    <label>Noches
+                        <input type="number" name="noches" value="1" min="1" required>
+                    </label>
+                    <label>URL HTTPS de imagen
+                        <input type="url" name="imagen_url" required pattern="https://.+" placeholder="https://...">
+                    </label>
+                    <label class="checkbox-row">
+                        <input type="checkbox" name="check_in_listo">
+                        <span>Check-in listo</span>
+                    </label>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Guardar reserva</button>
+                        <button type="button" id="btn-cancelar-reserva" class="btn btn-secondary hidden">Cancelar
+                            edición</button>
+                    </div>
+                    <p class="form-message" role="status"></p>
+                </form>
+
+                <form id="form-consumo" class="card">
+                    <h2>Registrar consumo de habitación</h2>
+                    <label>Reserva
+                        <select name="reserva_id" id="consumo-reserva" required>
+                            <option value="">Cargando reservas...</option>
+                        </select>
+                    </label>
+                    <label>Servicio
+                        <input type="text" name="servicio" required minlength="2" maxlength="100"
+                            placeholder="Ej. Minibar">
+                    </label>
+                    <label>Valor
+                        <input type="number" name="valor" required min="0" step="any">
+                    </label>
+                    <button type="submit" class="btn btn-primary">Registrar consumo</button>
+                    <p class="form-message" role="status"></p>
+                </form>
+            </section>
+
+            <section class="card">
+                <h2>Reservas</h2>
+                <div id="contenedor-reservas-admin" class="reservas-admin"></div>
+            </section>
         </section>
         <!-- SECCIÓN DE INTEROPERABILIDAD: CONSUMO DE API EXTERNA -->
-<section id="seccion-aliados" class="seccion-externa">
-    <div class="encabezado-aliados">
-        <div>
-            <span class="badge-externo">API Externa Conectada</span>
-            <h2>Paquetes Turísticos Recomendados (Ruta Azul)</h2>
-            <p>Información sincronizada en tiempo real desde el servidor público de nuestro aliado comercial.</p>
-        </div>
-        <button id="btn-recargar-aliados" class="btn btn-secondary" type="button">
-            Actualizar Aliados
-        </button>
-    </div>
+        <section id="seccion-aliados" class="seccion-externa">
+            <div class="encabezado-aliados">
+                <div>
+                    <span class="badge-externo">API Externa Conectada</span>
+                    <h2>Paquetes Turísticos Recomendados (Ruta Azul)</h2>
+                    <p>Información sincronizada en tiempo real desde el servidor público de nuestro aliado comercial.
+                    </p>
+                </div>
+                <button id="btn-recargar-aliados" class="btn btn-secondary" type="button">
+                    Actualizar Aliados
+                </button>
+            </div>
 
-    <div id="estado-aliados" class="mensaje-estado">
-        Conectando con el servidor externo del aliado...
-    </div>
+            <div id="estado-aliados" class="mensaje-estado">
+                Conectando con el servidor externo del aliado...
+            </div>
 
-    <div id="contenedor-aliados" class="grid-tarjetas"></div>
-</section>
+            <div id="contenedor-aliados" class="grid-tarjetas"></div>
+        </section>
     </main>
 
     <script src="app.js"></script>

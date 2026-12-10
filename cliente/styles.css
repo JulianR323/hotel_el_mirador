@@ -98,6 +98,12 @@ body {
     transition: background-color 0.2s, color 0.2s;
 }
 
+.filter-link {
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
 .nav-link:hover {
     background-color: rgba(255, 255, 255, 0.14);
     color: #ffffff;
@@ -363,6 +369,14 @@ input[type="url"]:focus {
     border-top-color: var(--success);
 }
 
+.reserva-item.habitacion-disponible {
+    border-top-color: var(--success);
+}
+
+.reserva-item.habitacion-ocupada {
+    border-top-color: var(--warning);
+}
+
 .reserva-img {
     width: 100%;
     height: 180px;
@@ -538,12 +552,139 @@ input[type="url"]:focus {
     font-size: 0.88rem;
 }
 
+.admin-panel {
+    margin-top: 24px;
+}
+
+.admin-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.admin-forms {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+}
+
+.admin-forms .card {
+    margin-bottom: 0;
+}
+
+.admin-forms label {
+    display: grid;
+    gap: 5px;
+    margin-bottom: 12px;
+    color: var(--muted);
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.admin-forms input,
+.admin-forms select,
+.admin-forms textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fcfbf9;
+    font: inherit;
+}
+
+.admin-forms textarea {
+    min-height: 84px;
+    resize: vertical;
+}
+
+.admin-forms .checkbox-row {
+    display: flex;
+    width: fit-content;
+}
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 12px;
+}
+
+.dashboard-grid article {
+    display: grid;
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fcfbf9;
+}
+
+.dashboard-grid span {
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.dashboard-grid strong {
+    color: var(--primary);
+    font-size: 1.35rem;
+}
+
+.form-message {
+    min-height: 1.2em;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.84rem;
+}
+
+.reservas-admin {
+    display: grid;
+    gap: 10px;
+}
+
+.reserva-admin-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+}
+
+.reserva-admin-item > div:first-child {
+    display: grid;
+    gap: 3px;
+}
+
+.reserva-admin-item span {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.reserva-admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 @media (max-width: 600px) {
     .form-row {
         flex-direction: column;
         gap: 0;
     }
+
     .consumo-form {
         grid-template-columns: 1fr;
+    }
+
+    .admin-panel-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .reserva-admin-actions {
+        width: 100%;
     }
 }

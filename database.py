@@ -25,6 +25,7 @@ database = client[DATABASE_NAME]
 
 coleccion_reservas = database["reservas"]
 coleccion_consumos_habitacion = database["consumos_habitacion"]
+coleccion_habitaciones = database["habitaciones"]
 
 
 async def verificar_conexion() -> None:
